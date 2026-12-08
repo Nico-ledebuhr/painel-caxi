@@ -1,0 +1,16 @@
+{
+  "name": "Painel Caxi",
+  "short_name": "Painel Caxi",
+  "description": "Painel de gestão da Caxi: dashboard de vendas, produtos e receitas, matéria-prima, estoque e encomendas.",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#6d3fc4",
+  "theme_color": "#6d3fc4",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

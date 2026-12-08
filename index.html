@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d3fc4">
+  <title>Painel Caxi</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+  <aside class="side">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="">
+      <div><strong>Painel Caxi</strong><small id="versao"></small></div>
+    </div>
+    <nav id="nav">
+      <a href="#dashboard" data-view="dashboard"><span class="ic">📊</span>Dashboard <kbd>1</kbd></a>
+      <a href="#encomendas" data-view="encomendas"><span class="ic">📅</span>Encomendas <kbd>2</kbd><span class="badge" id="badge-enc" hidden></span></a>
+      <a href="#produtos" data-view="produtos"><span class="ic">🎨</span>Produtos <kbd>3</kbd></a>
+      <a href="#estoque" data-view="estoque"><span class="ic">📦</span>Matéria-prima e estoque <kbd>4</kbd><span class="badge warn" id="badge-est" hidden></span></a>
+      <a href="#conexao" data-view="conexao"><span class="ic">🔌</span>Conexão <kbd>5</kbd></a>
+    </nav>
+    <div class="side-foot">
+      <button class="sync" id="btn-sync" title="Sincronizar com a planilha (Ctrl+S)">
+        <span class="sync-ic">⟳</span>
+        <span><strong id="sync-titulo">Sincronizar</strong><small id="sync-info">—</small></span>
+      </button>
+      <div class="demo-flag" id="demo-flag" hidden>Modo demonstração<br><small>dados fictícios, nada vai para a planilha</small></div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <section class="view" id="view-dashboard"></section>
+    <section class="view" id="view-encomendas"></section>
+    <section class="view" id="view-produtos"></section>
+    <section class="view" id="view-estoque"></section>
+    <section class="view" id="view-conexao"></section>
+  </main>
+
+  <div id="tip" class="tip" hidden></div>
+  <div id="toasts"></div>
+  <dialog id="dlg" class="dlg"></dialog>
+
+  <script type="module" src="js/main.js?v=1.0.0"></script>
+</body>
+</html>
