@@ -56,6 +56,9 @@ export async function chamar(payload) {
   const txt = await r.text();
   let j;
   try { j = JSON.parse(txt); } catch { throw new Error('Resposta inesperada do script. Confira a URL da implantação.'); }
+  if (!j.ok && /Ação desconhecida/i.test(j.erro || '')) {
+    throw new Error('A implantação da planilha ainda não tem o script do painel. Confira: o arquivo "painel" foi criado e salvo, a linha "default:" do Código.gs foi trocada, e foi feito Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar.');
+  }
   if (!j.ok) throw new Error(j.erro || 'Erro no script');
   if (payload.acao === 'painel' && !j.dados) throw new Error('O script da planilha ainda não tem o arquivo "painel". Veja a aba Conexão.');
   return j;
