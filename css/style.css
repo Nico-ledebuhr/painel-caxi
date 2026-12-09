@@ -320,3 +320,22 @@ td .sub { display: block; font-size: 12px; color: var(--muted); }
 pre.codigo { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow: auto; max-height: 260px; font-size: 12px; }
 ol.passos li { margin-bottom: 6px; }
 .btn.pri kbd { color: inherit; border-color: rgba(255, 255, 255, .45); }
+
+/* ---------- Menu do clique direito ---------- */
+.ctx {
+  position: fixed; inset: auto; margin: 0; min-width: 230px; max-width: 320px; padding: 4px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .28); font-size: 13px; max-height: calc(100vh - 8px); overflow: auto;
+}
+.ctx-g { padding: 2px 0; }
+.ctx-g + .ctx-g { border-top: 1px solid var(--line); margin-top: 2px; padding-top: 4px; }
+.ctx-t { font-size: 11px; font-weight: 600; color: var(--muted); padding: 4px 10px 2px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx-i { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; text-align: left; }
+.ctx-i:hover, .ctx-i:focus { background: var(--accent-soft); color: var(--accent); outline: none; }
+.ctx-i.perigo { color: var(--danger); }
+.ctx-i.perigo:hover, .ctx-i.perigo:focus { background: var(--danger-soft); }
+.ctx-i:disabled { opacity: .45; cursor: default; background: none; color: inherit; }
+.ctx-ic { width: 18px; text-align: center; }
+.ctx-r { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx-i kbd { margin-left: 8px; }
+.ctx-rodape { font-size: 11px; color: var(--muted); padding: 6px 10px 4px; border-top: 1px solid var(--line); margin-top: 2px; }

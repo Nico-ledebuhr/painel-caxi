@@ -1,6 +1,8 @@
 /* Aba Matéria-prima e estoque: materiais, estoque de produtos, compras (Entradas MP), produção, lista de compras */
-import { S, produtos, matPorNome, receitaDe, escrever, naBase } from './store.js';
+import { S, produtos, matPorNome, prodPorNome, receitaDe, escrever, naBase } from './store.js';
 import { planoProducao } from './encomendas.js';
+import { abrirProduto } from './produtos.js';
+import { aoMenu } from './menu.js';
 import { $, $$, esc, brl, numBR, num2, parseValor, norm, toast, abrirDialogo, fecharDialogo, cabDialogo, confirmar, hojeISO, dataBR,
   thOrd, ordem, ligarOrdenacao, aplicarOrdem, local as mem, soma } from './util.js';
 
@@ -170,13 +172,14 @@ function tabLista(box) {
 }
 
 /* ---------- Diálogos ---------- */
-export function abrirMaterial(nome) {
+/* aoSalvar(nome): chamado depois de salvar (ex.: o editor de receita escolhe a matéria-prima nova) */
+export function abrirMaterial(nome, { aoSalvar, nomeInicial = '' } = {}) {
   const m = nome ? matPorNome(nome) : null;
   const uso = m ? usadoEm(m.nome) : [];
   const d = abrirDialogo(`<form id="fm">${cabDialogo(m ? 'Matéria-prima: ' + m.nome : 'Nova matéria-prima')}
     <div class="corpo">
       <div class="form">
-        <label class="f c4">Nome<input type="text" id="fm-nome" required value="${esc(m?.nome || '')}"></label>
+        <label class="f c4">Nome<input type="text" id="fm-nome" required value="${esc(m?.nome || nomeInicial)}"></label>
         <label class="f c2">Unidade de compra<input type="text" id="fm-un" placeholder="Ex.: Pct c/ 50, Rolo 100m, Peça" value="${esc(m?.unidade || '')}"></label>
         <label class="f">Qtd por pacote<input type="number" id="fm-qtd" min="1" step="any" value="${m?.qtdPacote || 1}"></label>
         <label class="f">Custo do pacote (R$)<input type="text" inputmode="decimal" id="fm-custo" value="${m?.custoTotal ? num2(m.custoTotal) : ''}"></label>
@@ -205,7 +208,8 @@ export function abrirMaterial(nome) {
       await escrever('salvarMaterial', { material: { nomeOriginal: m?.nome || '', nome: nomeN, unidade: $('#fm-un', d).value.trim(),
         custoTotal: parseValor($('#fm-custo', d).value), qtdPacote: Number($('#fm-qtd', d).value) || 1, link: $('#fm-link', d).value.trim() === (m?.link || '') ? undefined : $('#fm-link', d).value.trim(), // só mexe no 🔗 se mudou
         minimo: min === '' ? null : Number(min) } });
-      fecharDialogo(); toast(m ? 'Matéria-prima atualizada' : 'Matéria-prima incluída na planilha', 'ok');
+      d.close(); toast(m ? 'Matéria-prima atualizada' : 'Matéria-prima incluída na planilha', 'ok');
+      if (aoSalvar) aoSalvar(nomeN);
     } catch (err) { toast(err.message, 'erro'); btn.disabled = false; btn.textContent = 'Salvar'; }
   });
 }
@@ -274,3 +278,35 @@ export function abrirProducao(produto, qtd = '') {
     } catch (err) { toast(err.message, 'erro'); btn.disabled = false; btn.textContent = 'Registrar'; }
   });
 }
+
+/* ---------- Clique direito ---------- */
+aoMenu((alvo) => {
+  if (!alvo.closest('#view-estoque')) return null;
+  const grupos = [];
+  const tr = alvo.closest('tr');
+  const nomeMat = tr?.dataset.n || tr?.querySelector('[data-compra]')?.dataset.compra;
+  const nomeProd = tr?.querySelector('[data-prod]')?.dataset.prod;
+  const del = tr?.querySelector('[data-del]');
+  if (nomeMat) {
+    const m = matPorNome(nomeMat);
+    grupos.push({ titulo: `Matéria-prima · ${nomeMat}`, itens: [
+      { icone: '📝', rotulo: 'Editar matéria-prima', acao: () => abrirMaterial(nomeMat) },
+      { icone: '🛒', rotulo: 'Registrar compra', acao: () => abrirCompra(nomeMat) },
+      ...(m && m.link ? [{ icone: '🔗', rotulo: 'Abrir link de compra', acao: () => window.open(m.link, '_blank', 'noopener') }] : []),
+    ] });
+  } else if (nomeProd) {
+    const p = prodPorNome(nomeProd);
+    grupos.push({ titulo: `Produto · ${nomeProd}`, itens: [
+      { icone: '🏭', rotulo: 'Registrar produção', acao: () => abrirProducao(nomeProd) },
+      { icone: '📝', rotulo: 'Abrir cadastro do produto', desativado: !p, acao: () => abrirProduto(p.id) },
+    ] });
+  } else if (del) {
+    grupos.push({ titulo: del.dataset.nome, itens: [{ icone: '🗑️', rotulo: 'Apagar este registro', perigo: true, acao: () => del.click() }] });
+  }
+  grupos.push({ titulo: 'Estoque', itens: [
+    { icone: '＋', rotulo: 'Nova matéria-prima', acao: () => abrirMaterial() },
+    { icone: '🛒', rotulo: 'Registrar compra', acao: () => abrirCompra() },
+    { icone: '🏭', rotulo: 'Registrar produção', acao: () => abrirProducao() },
+  ] });
+  return grupos;
+});

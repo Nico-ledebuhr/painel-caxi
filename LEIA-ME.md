@@ -20,7 +20,7 @@ Por ser um PWA, instala como app do Windows: no Chrome/Edge, abra o link e cliqu
   - Horário, retirada/entrega, endereço, prioridade e anotações internas ficam na aba nova **Encomendas Detalhes**. A aba **Encomendas** do PDV continua igual.
 - **Produtos**:
   - Preço e preço com desconto a partir da 2ª unidade.
-  - **Montador de receita** (materiais que "rendem" ou que cada produto "usa"), com custo, contribuição, margem e preço sugerido para uma margem desejada.
+  - **Montador de receita** (materiais que "rendem" ou que cada produto "usa"; dá para criar uma matéria-prima nova ali mesmo, numa janela por cima), com custo, contribuição, margem e preço sugerido para uma margem desejada.
   - Ajuste de estoque.
   - **Combos**, com economia para o cliente e margem.
 - **Matéria-prima e estoque**:
@@ -29,6 +29,7 @@ Por ser um PWA, instala como app do Windows: no Chrome/Edge, abra o link e cliqu
   - **Compras** (aba Entradas MP), podendo atualizar o custo.
   - **Produção** (aba Produção), mostrando o consumo antes de confirmar.
   - **Lista de compras**: abaixo do mínimo + o que falta para as encomendas.
+- **Clique direito**: mostra as ações do que está embaixo do mouse (encomenda, produto, matéria-prima, dia do calendário…) e os atalhos do painel. Em campos de texto continua o menu normal de copiar/colar; **Shift + clique direito** abre o menu do navegador.
 - **Conexão**: URL e código de acesso (os mesmos do PDV), modo demonstração e instalação do script.
 
 ## Ligar na planilha (uma vez)

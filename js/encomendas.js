@@ -4,6 +4,7 @@ import { S, encomendas, produtos, prodPorNome, receitaDe, estoqueDe, matPorNome,
 import { $, $$, esc, brl, numBR, num2, parseValor, uid, norm, toast, abrirDialogo, fecharDialogo, cabDialogo, confirmar,
   hojeISO, addDias, dataDe, isoDe, dataBR, dataCurta, quando, MESES, DIAS_SEM, linkWhats, local as mem, soma } from './util.js';
 import { abrirProducao } from './estoque.js';
+import { aoMenu } from './menu.js';
 
 let aba = mem.get('enc.aba', 'calendario');
 let calModo = mem.get('enc.calModo', 'mes');
@@ -421,3 +422,40 @@ function precoSugerido(p, qtd) {
   const tot = p.modo2 === 'todas' ? qtd * p.preco2 : p.preco + (qtd - 1) * p.preco2;
   return Math.round((tot / qtd) * 100) / 100;
 }
+
+/* ---------- Clique direito ---------- */
+const ICONE_ST = { 'Pendente': '⏳', 'Em produção': '🛠️', 'Pronta': '📦', 'Entregue': '✅', 'Cancelada': '🚫' };
+aoMenu((alvo) => {
+  if (!alvo.closest('#view-encomendas')) return null;
+  const grupos = [];
+  const id = alvo.closest('[data-enc]')?.dataset.enc || alvo.closest('[data-card]')?.dataset.card || alvo.closest('tr[data-id]')?.dataset.id;
+  const e = id && S.encomendas.find((x) => x.id === id);
+  if (e) {
+    const h = hojeISO(), am = addDias(h, 1);
+    grupos.push({ titulo: `Encomenda · ${e.cliente}`, itens: [
+      { icone: '📝', rotulo: 'Abrir / editar', acao: () => abrirEncomenda(e.id) },
+      ...(e.entrega !== h ? [{ icone: '📅', rotulo: 'Entregar hoje', acao: () => moverPara(e.id, { entrega: h }) }] : []),
+      ...(e.entrega !== am ? [{ icone: '📅', rotulo: 'Entregar amanhã', acao: () => moverPara(e.id, { entrega: am }) }] : []),
+    ] });
+    grupos.push({ titulo: 'Mudar status', itens: STATUS_ENC.filter((s) => s !== (e.status || 'Pendente'))
+      .map((s) => ({ icone: ICONE_ST[s], rotulo: s, acao: () => moverPara(e.id, { status: s }) })) });
+    if (e.contato) {
+      const m = msgs(e);
+      grupos.push({ titulo: 'WhatsApp', itens: [['confirmar', 'Confirmar pedido'], ['pronta', 'Avisar que está pronta'], ['lembrete', 'Lembrete da entrega'], ['pagamento', `Cobrar ${brl(falta(e))}`]]
+        .filter(([k]) => k !== 'pagamento' || falta(e) > 0).map(([k, t]) => ({ icone: '💬', rotulo: t, acao: () => window.open(linkWhats(e.contato, m[k]), '_blank') })) });
+    }
+    grupos.push({ itens: [{ icone: '🗑️', rotulo: 'Excluir encomenda', perigo: true, acao: async () => {
+      if (!confirmar(`Excluir a encomenda de ${e.cliente}? Ela some do PDV também.`)) return;
+      await salvarRegistro('encomendas', { ...e, excluido: true }); toast('Encomenda excluída');
+    } }] });
+    return grupos;
+  }
+  const dia = alvo.closest('.dia[data-dia]')?.dataset.dia;
+  if (dia) grupos.push({ titulo: dataCurta(dia), itens: [{ icone: '＋', rotulo: 'Nova encomenda neste dia', acao: () => abrirEncomenda(null, { entrega: dia }) }] });
+  const itens = [{ icone: '＋', rotulo: 'Nova encomenda', tecla: 'N', acao: () => novaEncomenda() }];
+  if (aba === 'calendario') itens.push({ icone: '‹', rotulo: calModo === 'mes' ? 'Mês anterior' : 'Semana anterior', tecla: '←', acao: () => mover(-1) },
+    { icone: '›', rotulo: calModo === 'mes' ? 'Próximo mês' : 'Próxima semana', tecla: '→', acao: () => mover(1) },
+    { icone: '◎', rotulo: 'Voltar para hoje', acao: () => { ref = hojeISO(); sel = ref; corpo(); } });
+  grupos.push({ titulo: 'Encomendas', itens });
+  return grupos;
+});

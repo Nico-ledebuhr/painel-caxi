@@ -4,7 +4,9 @@ import { $, $$, esc, brl, brlK, pct, numBR, hojeISO, addDias, difDias, dataBR, d
   thOrd, ordem, ligarOrdenacao, aplicarOrdem, local as mem } from './util.js';
 import { filtrar, resumo, porProduto, porChave, serieTempo, compradosJuntos, combosVendidos, pagamentoDe, locais } from './analise.js';
 import { linhaTempo, barras, colunas } from './charts.js';
-import { abrirCombo } from './produtos.js';
+import { abrirCombo, abrirProduto } from './produtos.js';
+import { aoMenu } from './menu.js';
+import { prodPorNome } from './store.js';
 
 const PERIODOS = [['7', '7 dias'], ['30', '30 dias'], ['mes', 'Este mês'], ['mespas', 'Mês passado'], ['90', '90 dias'], ['ano', 'Este ano'], ['tudo', 'Tudo'], ['custom', 'Escolher…']];
 const f = mem.get('dash.filtro', { periodo: '30', de: '', ate: '', local: '', ranking: 'contrib' });
@@ -131,7 +133,7 @@ function renderRanking(el, prods) {
   const lista = prods.slice().sort((a, b) => val(b) - val(a)).filter((x) => k !== 'margem' || !x.semCusto).slice(0, 12);
   const rot = (x) => ({ contrib: brl(x.contrib), fat: brl(x.fat), qtd: numBR(x.qtd) + ' un', margem: pct(x.margem) }[k]);
   const sub = (x) => ({ contrib: `${pct(x.parte)} do caixa`, fat: `${numBR(x.qtd)} un`, qtd: brl(x.fat), margem: `${brl(x.contrib)}` }[k]);
-  $('#d-ranking', el).innerHTML = barras(lista.map((x) => ({ nome: (x.semCusto ? '⚠ ' : '') + x.nome, valor: k === 'margem' ? x.margem : val(x), rotulo: rot(x), sub: sub(x),
+  $('#d-ranking', el).innerHTML = barras(lista.map((x) => ({ prod: x.nome, nome: (x.semCusto ? '⚠ ' : '') + x.nome, valor: k === 'margem' ? x.margem : val(x), rotulo: rot(x), sub: sub(x),
     tip: `<b>${esc(x.nome)}</b><br>Vendidos: ${numBR(x.qtd)} un em ${x.vendas} vendas<br>Faturamento: ${brl(x.fat)}<br>Custo: ${x.semCusto ? 'sem receita (R$ 0)' : brl(x.custo) + ` (${brl(x.custoUnit)}/un)`}<br>Contribuição: <b>${brl(x.contrib)}</b> · margem ${pct(x.margem)}` })), { rank: true })
     + (k === 'margem' ? '<p class="muted" style="margin:10px 0 0;font-size:12px">Produtos sem receita ficam de fora (custo desconhecido).</p>'
       : prods.some((x) => x.semCusto) ? '<p class="muted" style="margin:10px 0 0;font-size:12px">⚠ = produto sem receita: o custo conta como R$ 0 e a contribuição fica maior do que a real.</p>' : '');
@@ -186,7 +188,7 @@ function renderTabela(el, prods, r) {
   box.innerHTML = prods.length ? `<div class="tabela-wrap"><table>
     <thead><tr>${thOrd('dash', 'nome', 'Produto')}${thOrd('dash', 'qtd', 'Qtd', 'num')}${thOrd('dash', 'vendas', 'Vendas', 'num')}${thOrd('dash', 'fat', 'Faturamento', 'num')}
       ${thOrd('dash', 'preco', 'Preço médio', 'num')}${thOrd('dash', 'cu', 'Custo un.', 'num')}${thOrd('dash', 'contrib', 'Contribuição', 'num')}${thOrd('dash', 'margem', 'Margem', 'num')}${thOrd('dash', 'parte', '% do caixa', 'num')}</tr></thead>
-    <tbody>${lista.map((x) => `<tr><td>${esc(x.nome)} ${x.foraBase ? '<span class="tag warn">fora da Base</span>' : x.semCusto ? '<span class="tag warn">sem receita</span>' : ''}</td>
+    <tbody>${lista.map((x) => `<tr data-prod="${esc(x.nome)}"><td>${esc(x.nome)} ${x.foraBase ? '<span class="tag warn">fora da Base</span>' : x.semCusto ? '<span class="tag warn">sem receita</span>' : ''}</td>
       <td class="num">${numBR(x.qtd)}</td><td class="num">${x.vendas}</td><td class="num">${brl(x.fat)}</td><td class="num">${brl(x.precoMedio)}</td>
       <td class="num">${x.semCusto ? '—' : brl(x.custoUnit)}</td><td class="num"><b>${brl(x.contrib)}</b></td><td class="num">${x.semCusto ? '—' : pct(x.margem)}</td><td class="num">${pct(x.parte, 1)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td>Total</td><td class="num">${numBR(r.itens)}</td><td class="num">${r.vendas}</td><td class="num">${brl(r.fat)}</td><td></td><td></td><td class="num">${brl(r.contrib)}</td><td class="num">${pct(r.margem)}</td><td></td></tr></tfoot>
@@ -200,3 +202,19 @@ function renderTabela(el, prods, r) {
     import('./util.js').then((u) => u.baixar(`produtos-${hojeISO()}.csv`, '﻿' + linhas.join('\r\n'), 'text/csv;charset=utf-8'));
   };
 }
+
+/* ---------- Clique direito ---------- */
+aoMenu((alvo) => {
+  if (!alvo.closest('#view-dashboard')) return null;
+  const grupos = [];
+  const nome = alvo.closest('[data-prod]')?.dataset.prod;
+  const p = nome && prodPorNome(nome);
+  if (nome) grupos.push({ titulo: `Produto · ${nome}`, itens: [{ icone: '📝', rotulo: 'Abrir cadastro do produto', desativado: !p, acao: () => abrirProduto(p.id) }] });
+  const bPar = alvo.closest('.par')?.querySelector('[data-par]');
+  if (bPar) grupos.push({ titulo: 'Comprados juntos', itens: [{ icone: '🎁', rotulo: 'Criar combo com estes produtos', acao: () => bPar.click() }] });
+  grupos.push({ titulo: 'Dashboard', itens: [
+    ...PERIODOS.filter(([k]) => k !== 'custom' && k !== f.periodo).slice(0, 4).map(([k, t]) => ({ icone: '🗓️', rotulo: `Ver ${t.toLowerCase()}`, acao: () => { f.periodo = k; salvarF(); renderDashboard(document.getElementById('view-dashboard')); } })),
+    { icone: '⬇️', rotulo: 'Exportar tabela de produtos (CSV)', acao: () => document.getElementById('d-csv')?.click() },
+  ] });
+  return grupos;
+});

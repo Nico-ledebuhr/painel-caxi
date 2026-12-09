@@ -56,7 +56,7 @@ export function barras(itens, { rank = false, max: maxFixo } = {}) {
   if (!itens.length) return '<div class="vazio">Nada no período.</div>';
   const max = maxFixo || Math.max(...itens.map((i) => Math.abs(i.valor)), 1e-9);
   return `<div class="barras">${itens.map((it, k) => `
-    <div class="barra ${rank ? 'rank' : ''}" ${it.tip ? `data-tip="${esc(it.tip)}"` : ''}>
+    <div class="barra ${rank ? 'rank' : ''}" ${it.prod ? `data-prod="${esc(it.prod)}"` : ""} ${it.tip ? `data-tip="${esc(it.tip)}"` : ''}>
       ${rank ? `<span class="pos">${k + 1}</span>` : ''}
       <span class="n" title="${esc(it.nome)}">${esc(it.nome)}</span>
       <span class="trilho"><span class="fill ${it.valor < 0 ? 'neg' : ''}" style="width:${(Math.abs(it.valor) / max) * 100}%"></span></span>

@@ -1,6 +1,6 @@
 /* Painel Caxi: funciona offline com a última cópia; com internet sempre busca a versão mais nova. */
-const CACHE = 'painel-caxi-v1.0.0';
-const ARQUIVOS = ['./', 'index.html', 'css/style.css?v=1.0.0', 'js/main.js?v=1.0.0', 'js/util.js', 'js/store.js', 'js/demo.js', 'js/charts.js',
+const CACHE = 'painel-caxi-v1.1.0';
+const ARQUIVOS = ['./', 'index.html', 'css/style.css?v=1.1.0', 'js/main.js?v=1.1.0', 'js/menu.js', 'js/util.js', 'js/store.js', 'js/demo.js', 'js/charts.js',
   'js/analise.js', 'js/dashboard.js', 'js/produtos.js', 'js/estoque.js', 'js/encomendas.js', 'js/conexao.js', 'painel.gs',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 

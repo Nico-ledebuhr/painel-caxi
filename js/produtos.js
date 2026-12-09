@@ -1,4 +1,6 @@
 /* Aba Produtos: produtos (preço, receita, custo, margem) e combos */
+import { abrirMaterial, abrirProducao } from './estoque.js';
+import { aoMenu } from './menu.js';
 import { S, produtos, combos, custoDe, receitaDe, estoqueDe, prodPorNome, matPorNome, salvarRegistro, escrever, naBase } from './store.js';
 import { $, $$, esc, brl, pct, numBR, num2, parseValor, uid, norm, toast, abrirDialogo, fecharDialogo, cabDialogo, confirmar,
   thOrd, ordem, ligarOrdenacao, aplicarOrdem, local as mem } from './util.js';
@@ -81,7 +83,8 @@ export function abrirProduto(id, preset = {}) {
   const recOrig = orig ? receitaDe(orig.nome).map((r) => ({ material: r.material, modo: r.usa ? 'usa' : 'rende', valor: r.usa || r.rende || '' })) : [];
   let rec = recOrig.map((r) => ({ ...r }));
   const est = orig ? estoqueDe(orig.nome) : null;
-  const mats = S.dados.materiais.map((m) => m.nome).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const mats = () => S.dados.materiais.map((m) => m.nome).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const NOVA = '__nova__';
   let alvo = mem.get('prod.margemAlvo', 70);
 
   const d = abrirDialogo(`<form id="fp">
@@ -99,7 +102,7 @@ export function abrirProduto(id, preset = {}) {
         <h3>Receita (matéria-prima por unidade)</h3>
         <table class="itens-ed"><thead><tr><th style="width:40%">Material</th><th>Como medir</th><th class="num">Quantidade</th><th class="num">Fração</th><th class="num">Custo</th><th></th></tr></thead>
           <tbody id="fp-rec"></tbody></table>
-        <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="fp-add">＋ Material</button>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="fp-add">＋ Material</button><button type="button" class="btn sm" id="fp-nova-mp">＋ Nova matéria-prima</button>
           <span class="muted" style="font-size:12px">"Rende": quantos produtos saem de 1 unidade do material (1 folha → 6 imãs). "Usa": quantas unidades vão em cada produto.</span></div>
       </div>
       <div class="resumo-custo" id="fp-resumo"></div>
@@ -119,7 +122,8 @@ export function abrirProduto(id, preset = {}) {
 
   const desenharRec = () => {
     $('#fp-rec', d).innerHTML = rec.map((r, i) => `<tr data-i="${i}">
-      <td><select data-k="material"><option value="">— escolha —</option>${mats.map((m) => `<option ${m === r.material ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></td>
+      <td><select data-k="material"><option value="">— escolha —</option><option value="${NOVA}">＋ Nova matéria-prima…</option>
+        <optgroup label="Matérias-primas">${mats().map((m) => `<option ${m === r.material ? 'selected' : ''}>${esc(m)}</option>`).join('')}</optgroup></select></td>
       <td><select data-k="modo"><option value="rende">Rende (produtos por unidade)</option><option value="usa" ${r.modo === 'usa' ? 'selected' : ''}>Usa (unidades por produto)</option></select></td>
       <td><input type="text" inputmode="decimal" data-k="valor" value="${r.valor === '' ? '' : esc(String(r.valor).replace('.', ','))}" style="text-align:right"></td>
       <td class="num" data-fr></td><td class="num" data-cu></td>
@@ -127,11 +131,21 @@ export function abrirProduto(id, preset = {}) {
       || '<tr><td colspan="6" class="muted">Sem receita: o custo fica R$ 0 e a contribuição aparece maior do que é.</td></tr>';
     $$('#fp-rec tr[data-i]', d).forEach((tr) => {
       const i = Number(tr.dataset.i);
-      $$('[data-k]', tr).forEach((inp) => inp.addEventListener('input', () => { rec[i][inp.dataset.k] = inp.dataset.k === 'valor' ? inp.value : inp.value; calcular(); }));
+      $$('[data-k]', tr).forEach((inp) => inp.addEventListener('input', () => {
+        if (inp.value === NOVA) { inp.value = rec[i].material; novaMateria(i); return; }
+        rec[i][inp.dataset.k] = inp.value; calcular();
+      }));
       $('[data-rm]', tr).addEventListener('click', () => { rec.splice(i, 1); desenharRec(); });
     });
     calcular();
   };
+  /* abre a janela de nova matéria-prima por cima; ao salvar ela já fica escolhida na linha i (ou numa linha nova) */
+  const novaMateria = (i) => abrirMaterial(null, { aoSalvar: (nome) => {
+    if (i === undefined) { rec.push({ material: nome, modo: 'rende', valor: '' }); i = rec.length - 1; } else rec[i].material = nome;
+    desenharRec();
+    const v = $$('#fp-rec [data-k=valor]', d)[i];
+    if (v) v.focus();
+  } });
   const fracao = (r) => { const v = parseValor(r.valor); return v > 0 ? (r.modo === 'usa' ? v : 1 / v) : 0; };
   const calcular = () => {
     let custo = 0;
@@ -161,6 +175,7 @@ export function abrirProduto(id, preset = {}) {
     else ex.textContent = '';
   };
   ['#fp-preco', '#fp-preco2', '#fp-modo2'].forEach((s) => $(s, d).addEventListener('input', calcular));
+  $('#fp-nova-mp', d).addEventListener('click', () => novaMateria());
   $('#fp-add', d).addEventListener('click', () => { rec.push({ material: '', modo: 'rende', valor: '' }); desenharRec(); });
   desenharRec();
 
@@ -277,3 +292,34 @@ export function abrirCombo(id, preset = {}) {
     toast(ok ? 'Combo salvo' : 'Combo salvo aqui; será enviado à planilha na próxima sincronização', ok ? 'ok' : '');
   });
 }
+
+/* ---------- Clique direito ---------- */
+aoMenu((alvo) => {
+  if (!alvo.closest('#view-produtos')) return null;
+  const grupos = [];
+  const id = alvo.closest('tr[data-id]')?.dataset.id;
+  if (id && aba === 'combos') {
+    const c = S.combos.find((x) => x.id === id);
+    if (c) grupos.push({ titulo: `Combo · ${c.nome}`, itens: [
+      { icone: '📝', rotulo: 'Editar combo', acao: () => abrirCombo(c.id) },
+      { icone: c.ativo === false ? '👁️' : '🙈', rotulo: c.ativo === false ? 'Ativar no PDV' : 'Desativar no PDV', acao: () => salvarRegistro('combos', { ...c, ativo: c.ativo === false }) },
+      { icone: '🗑️', rotulo: 'Excluir combo', perigo: true, acao: async () => { if (confirmar(`Excluir o combo "${c.nome}"? Ele some do PDV também.`)) { await salvarRegistro('combos', { ...c, excluido: true }); toast('Combo excluído'); } } },
+    ] });
+  } else if (id) {
+    const p = S.produtos.find((x) => x.id === id);
+    if (p) grupos.push({ titulo: `Produto · ${p.nome}`, itens: [
+      { icone: '📝', rotulo: 'Editar produto e receita', acao: () => abrirProduto(p.id) },
+      { icone: '🏭', rotulo: 'Registrar produção', desativado: !naBase(p.nome), acao: () => abrirProducao(p.nome) },
+      { icone: p.ativo === false ? '👁️' : '🙈', rotulo: p.ativo === false ? 'Ativar no PDV' : 'Desativar no PDV', acao: () => salvarRegistro('produtos', { ...p, ativo: p.ativo === false }) },
+      { icone: '🗑️', rotulo: 'Excluir produto', perigo: true, acao: async () => {
+        if (!confirmar(`Excluir "${p.nome}"?\n\nEle some do PDV e do painel. A linha na Base de produtos e o histórico de vendas continuam na planilha.`)) return;
+        await salvarRegistro('produtos', { ...p, excluido: true }); toast('Produto excluído');
+      } },
+    ] });
+  }
+  grupos.push({ titulo: 'Produtos', itens: [
+    { icone: '＋', rotulo: 'Novo produto', acao: () => abrirProduto() },
+    { icone: '＋', rotulo: 'Novo combo', acao: () => abrirCombo() },
+  ] });
+  return grupos;
+});

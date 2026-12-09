@@ -6,8 +6,9 @@ import { renderProdutos } from './produtos.js';
 import { renderEstoque } from './estoque.js';
 import { renderEncomendas, contarUrgentes, novaEncomenda, teclaCalendario } from './encomendas.js';
 import { renderConexao } from './conexao.js';
+import { iniciarMenu } from './menu.js';
 
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 const VIEWS = { dashboard: renderDashboard, encomendas: renderEncomendas, produtos: renderProdutos, estoque: renderEstoque, conexao: renderConexao };
 const ORDEM = Object.keys(VIEWS);
 let atual = '';
@@ -70,6 +71,19 @@ document.addEventListener('keydown', (e) => {
 });
 
 iniciarTooltip();
+const NOMES = { dashboard: ['📊', 'Dashboard'], encomendas: ['📅', 'Encomendas'], produtos: ['🎨', 'Produtos'], estoque: ['📦', 'Matéria-prima e estoque'], conexao: ['🔌', 'Conexão'] };
+iniciarMenu((alvo, emDialogo) => {
+  if (emDialogo) return [{ titulo: 'Janela', itens: [{ icone: '✕', rotulo: 'Fechar esta janela', tecla: 'Esc', acao: () => emDialogo.close() }] }];
+  const busca = $('.view.on .busca');
+  return [
+    { titulo: 'Atalhos', itens: [
+      { icone: '⟳', rotulo: 'Sincronizar agora', tecla: 'Ctrl+S', acao: () => sincronizar(false) },
+      ...(busca ? [{ icone: '🔍', rotulo: 'Buscar', tecla: '/', acao: () => busca.focus() }] : []),
+      { icone: '↻', rotulo: 'Recarregar o painel', tecla: 'F5', acao: () => location.reload() },
+    ] },
+    { titulo: 'Ir para', itens: ORDEM.filter((v) => v !== atual).map((v) => ({ icone: NOMES[v][0], rotulo: NOMES[v][1], tecla: String(ORDEM.indexOf(v) + 1), acao: () => { location.hash = '#' + v; } })) },
+  ];
+});
 $('#versao').textContent = 'v' + VERSAO;
 render();
 sincronizar(true).then((ok) => { if (!ok && syncEstado.erro && !cfg.demo && cfg.url) toast(syncEstado.erro, 'erro'); });

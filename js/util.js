@@ -72,9 +72,17 @@ export function toast(msg, tipo = '') {
 
 /* ---------- Diálogo ---------- */
 const dlg = () => document.getElementById('dlg');
-/* abre um diálogo; html já com <header>, .corpo e <footer>. Retorna o elemento. */
+const pilha = []; // diálogos abertos por cima do principal (ex.: nova matéria-prima por cima do produto)
+/* abre um diálogo; html já com <header>, .corpo e <footer>. Retorna o elemento.
+ * Se já houver um aberto, o novo abre POR CIMA dele (o de baixo continua como estava). */
 export function abrirDialogo(html, { largo = false } = {}) {
-  const d = dlg();
+  let d = dlg();
+  if (d.open) {
+    d = document.createElement('dialog');
+    document.body.appendChild(d);
+    pilha.push(d);
+    d.addEventListener('close', () => { pilha.splice(pilha.indexOf(d), 1); d.remove(); });
+  }
   d.className = 'dlg' + (largo ? ' largo' : '');
   d.innerHTML = `<div class="corpo-wrap">${html}</div>`;
   d.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => d.close()));
@@ -83,7 +91,9 @@ export function abrirDialogo(html, { largo = false } = {}) {
   if (f) setTimeout(() => f.focus(), 30);
   return d;
 }
-export const fecharDialogo = () => dlg().open && dlg().close();
+/* fecha o diálogo de cima */
+export function fecharDialogo() { const d = pilha.length ? pilha[pilha.length - 1] : dlg(); if (d.open) d.close(); }
+export const dialogoAberto = () => dlg().open;
 export function cabDialogo(titulo, extra = '') {
   return `<header><h2>${esc(titulo)}</h2>${extra}<button type="button" class="btn ghost x" data-fechar title="Fechar (Esc)">✕</button></header>`;
 }
